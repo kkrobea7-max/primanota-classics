@@ -134,6 +134,10 @@ third-party software:
   by bundling the file locally). The full license text is included at
   `web/public/soundfonts/GeneralUser-GS-LICENSE.txt`
 
+## About this project
+
+This tool was designed and implemented entirely by Claude. The human provided the idea. However, this isn't a one-shot output; the human shaped it through hands-on testing and iterative, detail-oriented feedback.
+
 ## License
 
 This repository's source code (`tools/`, `web/`, excluding the below) is
