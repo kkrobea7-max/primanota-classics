@@ -8,3 +8,4 @@ tools/__pycache__/
 web/node_modules/
 web/dist/
 social/out/
+social/__pycache__/
