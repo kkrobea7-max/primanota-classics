@@ -1,0 +1,62 @@
+name: Daily quiz short
+
+# Renders one "Guess the piece" vertical video a day on GitHub's free
+# runners (free and unlimited on public repositories), checks it, and
+# publishes the files as a GitHub Release you can download on your phone.
+# Nothing is posted to social media from here.
+
+on:
+  schedule:
+    - cron: "0 5 * * *" # 05:00 UTC every day
+  workflow_dispatch:
+    inputs:
+      piece:
+        description: "Piece id (leave empty for the next unused piece)"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-short
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FluidSynth, ffmpeg and fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fluidsynth ffmpeg fonts-dejavu-core
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r social/requirements.txt
+      - name: Render and check
+        id: render
+        env:
+          PIECE: ${{ github.event.inputs.piece }}
+        run: |
+          if [ -n "$PIECE" ]; then ARGS="--piece $PIECE"; else ARGS="--auto"; fi
+          python3 social/make_quiz_short.py $ARGS --log | tee render.log
+          echo "dir=$(grep '^out ' render.log | cut -d' ' -f2-)" >> "$GITHUB_OUTPUT"
+      - name: Publish as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIR: ${{ steps.render.outputs.dir }}
+        run: |
+          TAG="short-$(basename "$DIR")"
+          gh release create "$TAG" "$DIR/final.mp4" "$DIR/cover.jpg" \
+            "$DIR/caption.txt" "$DIR/rights.json" "$DIR/report.txt" \
+            "$DIR/contact.jpg" --title "$(basename "$DIR")" \
+            --notes-file "$DIR/caption.txt"
+      - name: Record the post in social/posts.csv
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add social/posts.csv
+          git commit -m "Log daily short $(date -u +%F)"
+          git push
