@@ -50,7 +50,7 @@ jobs:
           sudo apt-get install -y -qq fluidsynth ffmpeg fonts-dejavu-core cmake
           pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
           pip install omegaconf==2.3.0 Pillow==10.1.0 einops==0.7.0 \
-            transformers==4.35.0 trimesh==4.0.5 "rembg[cpu]" huggingface-hub \
+            transformers==4.35.0 "trimesh>=4.5" "rembg[cpu]" huggingface-hub \
             fast-simplification scipy
           # torchmcubes builds against the installed (CPU) torch, so its
           # build tools go in first and build isolation is off.
