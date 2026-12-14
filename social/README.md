@@ -67,3 +67,29 @@ Every video carries the credit on screen and in its caption, and is shared
 under the same licence. The SoundFont is GeneralUser GS (no attribution
 required). Fonts in `pianoreel/fonts` are under the SIL Open Font License
 1.1 (`pianoreel/fonts/OFL.txt`).
+
+# 3D hop short (`make_hop_short.py`)
+
+A 3D version of the fairy idea: small characters hop across a real 3D
+keyboard and a key lights up only when one lands on it, on the frame the note
+starts. It's one continuous shot, and the camera follows the melody. It is a
+separate daily video (`.github/workflows/hop-short.yml`, 07:00 UTC) with its
+own log, `social/hop_posts.csv`, so it does not disturb the rotation above.
+
+The scene is Three.js drawn by headless Chromium with software WebGL
+(`social/hop/`), so it needs no GPU: about 2 minutes per video on 4 cores.
+The characters are the built-in fairy, or your own 3D model made once from a
+picture for free (`social/characters/README.md`).
+
+```
+npm ci --prefix social/hop && (cd social/hop && npx playwright install chromium)
+python3 social/make_hop_short.py --piece beethoven_fur_elise
+python3 social/make_hop_short.py --auto --log        # what the daily job runs
+python3 social/make_hop_short.py --piece beethoven_fur_elise --preview  # 3 stills
+```
+
+The checks are the same format and loudness checks as above. On top of
+those: every melody note has a character, the sound matches the note list
+within one frame, and the first lit frame of the first and closing notes is
+the frame the note starts on. `--auto` skips the 12 virtuoso pieces whose
+melody is too fast for four characters.

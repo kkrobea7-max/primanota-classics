@@ -11,3 +11,4 @@ social/out/
 social/__pycache__/
 __pycache__/
 .pytest_cache/
+social/hop/node_modules/

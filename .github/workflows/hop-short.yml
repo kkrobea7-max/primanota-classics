@@ -1,0 +1,92 @@
+name: Hop short (3D)
+
+# Renders one note-synced 3D piano short a day on GitHub's free runners:
+# small characters hop across a keyboard, and a key glows only when one
+# lands on it. Three.js in headless Chromium with software WebGL, so no GPU
+# is needed (about 2-4 minutes per video). Publishes the files as a GitHub
+# Release; nothing is posted to social media from here.
+#
+# The character is social/characters/character.glb when that file exists
+# (make one with the "Make 3D character" workflow), else the built-in fairy.
+# On pull requests that touch the renderer it only renders and checks one
+# video and attaches it to the run.
+
+on:
+  schedule:
+    - cron: "0 7 * * *" # 07:00 UTC every day (the 2D formats run at 05:00 and 17:00)
+  workflow_dispatch:
+    inputs:
+      piece:
+        description: "Piece id (leave empty for the next unused piece)"
+        required: false
+  pull_request:
+    paths:
+      - "social/hop/**"
+      - "social/make_hop_short.py"
+      - ".github/workflows/hop-short.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hop-short-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FluidSynth, ffmpeg and fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fluidsynth ffmpeg fonts-dejavu-core
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r social/requirements.txt
+      - name: Install Three.js and headless Chromium
+        run: |
+          npm ci --prefix social/hop
+          cd social/hop && npx playwright install --with-deps chromium
+      - name: Render and check
+        id: render
+        env:
+          PIECE: ${{ github.event.inputs.piece }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ -n "$PIECE" ]; then ARGS="--piece $PIECE"
+          elif [ "$EVENT" = "pull_request" ]; then ARGS="--piece beethoven_fur_elise"
+          else ARGS="--auto --log"; fi
+          python3 social/make_hop_short.py $ARGS --out social/out/hop | tee render.log
+      - name: Attach the video to this run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hop-short
+          path: social/out/hop/
+          if-no-files-found: ignore
+      - name: Publish as a release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PIECE=$(head -1 social/out/hop/report.txt | cut -d' ' -f2)
+          TAG="hop-$(date -u +%F)-$PIECE"
+          cd social/out/hop
+          gh release create "$TAG" final.mp4 cover.jpg caption.txt \
+            rights.json report.txt contact.jpg --title "$TAG" \
+            --notes-file caption.txt
+      - name: Record the post in social/hop_posts.csv
+        if: github.event_name != 'pull_request' && github.event.inputs.piece == ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add social/hop_posts.csv
+          git commit -m "Log hop short $(date -u +%F)"
+          git pull --rebase
+          git push
