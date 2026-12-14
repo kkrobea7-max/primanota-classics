@@ -52,6 +52,9 @@ jobs:
           pip install omegaconf==2.3.0 Pillow==10.1.0 einops==0.7.0 \
             transformers==4.35.0 trimesh==4.0.5 "rembg[cpu]" huggingface-hub \
             fast-simplification scipy
+          # torchmcubes builds against the installed (CPU) torch, so its
+          # build tools go in first and build isolation is off.
+          pip install "scikit-build-core>=1.0" "pybind11>=2.10" ninja
           pip install --no-build-isolation git+https://github.com/tatsy/torchmcubes.git
           pip install -r social/requirements.txt
           npm ci --prefix social/hop
