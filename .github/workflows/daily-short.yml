@@ -1,17 +1,26 @@
-name: Daily quiz short
+name: Daily piano shorts
 
-# Renders one "Guess the piece" vertical video a day on GitHub's free
-# runners (free and unlimited on public repositories), checks it, and
-# publishes the files as a GitHub Release you can download on your phone.
-# Nothing is posted to social media from here.
+# Renders two vertical piano videos a day on GitHub's free runners (free
+# and unlimited on public repositories). Formats rotate quiz -> chord ->
+# learn -> fairy, and social/posts.csv decides the look, layout and hook so
+# nothing repeats too soon. Each video must pass the QA gate, then it is
+# published as a GitHub Release you can download on your phone. Nothing is
+# posted to social media from here.
 
 on:
   schedule:
-    - cron: "0 5 * * *" # 05:00 UTC every day
+    - cron: "0 5 * * *" # 05:00 UTC
+    - cron: "0 17 * * *" # 17:00 UTC
   workflow_dispatch:
     inputs:
-      piece:
-        description: "Piece id (leave empty for the next unused piece)"
+      format:
+        description: "quiz, chord, learn or fairy (empty: next in rotation)"
+        required: false
+      item:
+        description: "Piece id or chord moment id (empty: next unused)"
+        required: false
+      look:
+        description: "Look name (empty: least recently used)"
         required: false
 
 permissions:
@@ -24,7 +33,7 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Install FluidSynth, ffmpeg and fonts
@@ -35,23 +44,30 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r social/requirements.txt
+      - name: Test
+        run: python3 -m pytest -q social/test_pianoreel.py
       - name: Render and check
         id: render
         env:
-          PIECE: ${{ github.event.inputs.piece }}
+          FORMAT: ${{ github.event.inputs.format }}
+          ITEM: ${{ github.event.inputs.item }}
+          LOOK: ${{ github.event.inputs.look }}
         run: |
-          if [ -n "$PIECE" ]; then ARGS="--piece $PIECE"; else ARGS="--auto"; fi
-          python3 social/make_quiz_short.py $ARGS --log | tee render.log
+          ARGS="--auto"
+          if [ -n "$FORMAT" ]; then ARGS="$ARGS --format $FORMAT"; fi
+          if [ -n "$ITEM" ]; then ARGS="$ARGS --item $ITEM"; fi
+          if [ -n "$LOOK" ]; then ARGS="$ARGS --look $LOOK"; fi
+          python3 social/make_short.py $ARGS --log | tee render.log
           echo "dir=$(grep '^out ' render.log | cut -d' ' -f2-)" >> "$GITHUB_OUTPUT"
       - name: Publish as a release
         env:
           GH_TOKEN: ${{ github.token }}
           DIR: ${{ steps.render.outputs.dir }}
         run: |
-          TAG="short-$(basename "$DIR")"
+          TAG="short-$(basename "$DIR")-$(date -u +%H%M)"
           gh release create "$TAG" "$DIR/final.mp4" "$DIR/cover.jpg" \
             "$DIR/caption.txt" "$DIR/rights.json" "$DIR/report.txt" \
-            "$DIR/contact.jpg" --title "$(basename "$DIR")" \
+            "$DIR/contact.jpg" "$DIR/plan.json" --title "$(basename "$DIR")" \
             --notes-file "$DIR/caption.txt"
       - name: Record the post in social/posts.csv
         run: |

@@ -9,3 +9,5 @@ web/node_modules/
 web/dist/
 social/out/
 social/__pycache__/
+__pycache__/
+.pytest_cache/

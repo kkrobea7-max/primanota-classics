@@ -1,0 +1,207 @@
+{
+  "_about": "Chord moments for the 'chord that makes it cry' format. Times are seconds in web/public/playback/<piece>.mid. Found with pianoreel/harmony.py, checked by hand, and re-checked by tests (the chord tones must dominate the sound at 'at'). 'edits' turn the chord into the plain version for the ear test: each [from, to] moves every note of pitch class 'from' to 'to' (the nearest way) between 'at' and 'until'. Labels follow DCML / roman-numeral conventions.",
+  "moments": [
+    {
+      "id": "moonlight-neapolitan",
+      "piece": "beethoven_moonlight_1",
+      "start": 4.72,
+      "at": 11.799,
+      "until": 14.19,
+      "end": 19.6,
+      "pcs": [
+        6,
+        9,
+        2
+      ],
+      "names": [
+        "F♯",
+        "A",
+        "D"
+      ],
+      "label": "♭II⁶",
+      "name": "Neapolitan sixth",
+      "plain_label": "iv",
+      "edits": [
+        [
+          2,
+          1
+        ]
+      ],
+      "hook": "The chord that makes Moonlight Sonata cry",
+      "why": [
+        "A major chord on the flattened second step: D major, in C♯ minor.",
+        "That D wants to sink to C♯, so the whole bar sighs downward."
+      ]
+    },
+    {
+      "id": "prelude6-neapolitan",
+      "piece": "chopin_prelude_op28_no6",
+      "start": 33.4,
+      "at": 38.553,
+      "until": 40.8,
+      "end": 46.0,
+      "pcs": [
+        0,
+        4,
+        7
+      ],
+      "names": [
+        "C",
+        "E",
+        "G"
+      ],
+      "label": "♭II",
+      "name": "Neapolitan chord",
+      "plain_label": "iv",
+      "edits": [
+        [
+          0,
+          11
+        ]
+      ],
+      "hook": "Why this bar of Chopin feels like a sigh",
+      "why": [
+        "C major, a half step above the home note B. Chopin's B minor tilts into it like a sudden memory.",
+        "It sits a half step too high, so the ear wants it to sink back down."
+      ]
+    },
+    {
+      "id": "impromptu-gb-deceptive",
+      "piece": "schubert_impromptu_d899_no3",
+      "start": 28.4,
+      "at": 34.346,
+      "until": 35.6,
+      "end": 40.0,
+      "pcs": [
+        3,
+        7,
+        10
+      ],
+      "names": [
+        "E♭",
+        "G",
+        "B♭"
+      ],
+      "label": "V⁷ → VI♯",
+      "name": "Deceptive cadence",
+      "plain_label": "I",
+      "edits": [
+        [
+          3,
+          1
+        ],
+        [
+          7,
+          6
+        ]
+      ],
+      "hook": "Schubert sets up the ending, then swerves",
+      "why": [
+        "The D♭7 chord promises home: G♭ major. Schubert lands on a bright E♭ major instead.",
+        "The ear braces for the end and gets a door opening."
+      ]
+    },
+    {
+      "id": "waldstein-minor-iv",
+      "piece": "beethoven_waldstein_1",
+      "start": 5.1,
+      "at": 10.499,
+      "until": 11.0,
+      "end": 14.5,
+      "pcs": [
+        5,
+        8,
+        0
+      ],
+      "names": [
+        "F",
+        "A♭",
+        "C"
+      ],
+      "label": "iv⁶",
+      "name": "Borrowed minor iv",
+      "plain_label": "IV⁶",
+      "edits": [
+        [
+          8,
+          9
+        ]
+      ],
+      "hook": "One note turns Beethoven's sunshine grey",
+      "why": [
+        "A sunny C major piece borrows F minor from the darker parallel key.",
+        "Just one note changes, A to A♭, and the light drops."
+      ]
+    },
+    {
+      "id": "etude25-12-neapolitan",
+      "piece": "chopin_etude_op25_no12",
+      "start": 14.0,
+      "at": 19.351,
+      "until": 20.6,
+      "end": 24.0,
+      "pcs": [
+        1,
+        5,
+        8
+      ],
+      "names": [
+        "D♭",
+        "F",
+        "A♭"
+      ],
+      "label": "♭II⁶",
+      "name": "Neapolitan sixth",
+      "plain_label": "iv⁶₄",
+      "edits": [
+        [
+          1,
+          0
+        ]
+      ],
+      "hook": "The chord hiding inside Chopin's 'Ocean' étude",
+      "why": [
+        "D♭ major in C minor, the Neapolitan, rolling up from the bass.",
+        "That D♭ leans on the C below it, so the wave breaks downward."
+      ]
+    },
+    {
+      "id": "pathetique-dim7",
+      "piece": "beethoven_pathetique_1",
+      "start": 0.0,
+      "at": 6.067,
+      "until": 8.0,
+      "end": 12.5,
+      "pcs": [
+        6,
+        9,
+        0,
+        3
+      ],
+      "names": [
+        "F♯",
+        "A",
+        "C",
+        "E♭"
+      ],
+      "label": "vii°⁷/V",
+      "name": "Diminished seventh",
+      "plain_label": "i",
+      "edits": [
+        [
+          6,
+          7
+        ],
+        [
+          9,
+          7
+        ]
+      ],
+      "hook": "Four notes, zero stability: Beethoven's Pathétique",
+      "why": [
+        "Four notes stacked in equal minor thirds: F♯, A, C, E♭. Nothing in it is stable.",
+        "It could resolve four different ways, so the ear hangs in suspense."
+      ]
+    }
+  ]
+}
