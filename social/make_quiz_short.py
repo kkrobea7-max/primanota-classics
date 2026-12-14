@@ -134,6 +134,21 @@ def synth(mid: Path, wav: Path) -> None:
          str(SOUNDFONT), str(mid)])
 
 
+def normalise_loudness(src: Path, dst: Path) -> None:
+    """Two-pass loudness normalisation to -14 LUFS, true peak -1.5 dBTP."""
+    target = "I=-14:TP=-1.5:LRA=11"
+    p = subprocess.run(["ffmpeg", "-i", str(src), "-af",
+                        f"loudnorm={target}:print_format=json", "-f", "null",
+                        "-"], capture_output=True, text=True)
+    m = json.loads(re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", p.stderr,
+                             re.S).group(0))
+    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-af",
+         f"loudnorm={target}:measured_I={m['input_i']}:"
+         f"measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:"
+         f"measured_thresh={m['input_thresh']}:offset={m['target_offset']}:"
+         f"linear=true", "-ar", "44100", str(dst)])
+
+
 def build_audio(pid: str, lead: float, work: Path) -> Path:
     clip_wav, full_wav = work / "clip.wav", work / "full.wav"
     synth(PLAYBACK / f"{pid}_1000.mid", clip_wav)
@@ -153,19 +168,8 @@ def build_audio(pid: str, lead: float, work: Path) -> Path:
     run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(clip_wav),
          "-i", str(full_wav), "-filter_complex", fc, "-map", "[m]",
          "-ar", "44100", "-ac", "2", str(mix)])
-    # Two-pass loudness normalisation to -14 LUFS, true peak -1.5 dBTP.
-    target = "I=-14:TP=-1.5:LRA=11"
-    p = subprocess.run(["ffmpeg", "-i", str(mix), "-af",
-                        f"loudnorm={target}:print_format=json", "-f", "null",
-                        "-"], capture_output=True, text=True)
-    m = json.loads(re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", p.stderr,
-                             re.S).group(0))
     final = work / "final.wav"
-    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mix), "-af",
-         f"loudnorm={target}:measured_I={m['input_i']}:"
-         f"measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:"
-         f"measured_thresh={m['input_thresh']}:offset={m['target_offset']}:"
-         f"linear=true", "-ar", "44100", str(final)])
+    normalise_loudness(mix, final)
     return final
 
 

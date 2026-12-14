@@ -1,0 +1,100 @@
+name: Make 3D character
+
+# One-off: turns a picture of an original character into
+# social/characters/character.glb with TripoSR (MIT licence) on a free,
+# CPU-only runner (about 5-15 minutes), renders front/side checks and a
+# preview of the hop short with it, and commits the model so the daily hop
+# short uses it from then on. Re-run with "yaw" set if it faces the wrong way.
+#
+# On pull requests that touch the character tool it only test-runs on
+# social/characters/source/fairy.png and attaches the results to the run.
+
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: "Picture in the repo, e.g. social/characters/source/my_fairy.png"
+        required: true
+        default: social/characters/source/fairy.png
+      yaw:
+        description: "Extra turn in degrees if the result faces away (e.g. 180)"
+        required: false
+        default: "0"
+  pull_request:
+    paths:
+      - "social/characters/make_character.py"
+      - ".github/workflows/make-character.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: kkrobea7-max/TripoSR-3d
+          path: .triposr
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install TripoSR for CPU
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fluidsynth ffmpeg fonts-dejavu-core cmake
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install omegaconf==2.3.0 Pillow==10.1.0 einops==0.7.0 \
+            transformers==4.35.0 trimesh==4.0.5 "rembg[cpu]" huggingface-hub \
+            fast-simplification scipy
+          pip install --no-build-isolation git+https://github.com/tatsy/torchmcubes.git
+          pip install -r social/requirements.txt
+          npm ci --prefix social/hop
+          cd social/hop && npx playwright install --with-deps chromium
+      - name: Make the character
+        env:
+          IMAGE: ${{ github.event.inputs.image || 'social/characters/source/fairy.png' }}
+          YAW: ${{ github.event.inputs.yaw || '0' }}
+        run: |
+          mkdir -p social/out/character
+          python3 social/characters/make_character.py "$IMAGE" \
+            --triposr .triposr --yaw "$YAW" \
+            --out social/characters/character.glb
+      - name: Render checks (front, side, back, and three moments of a short)
+        run: |
+          python3 social/make_hop_short.py --piece beethoven_fur_elise \
+            --preview --character social/characters/character.glb \
+            --out social/out/character
+          cp social/characters/character.glb social/out/character/
+          python3 - <<'PY'
+          import json
+          p = "social/out/character/scene.json"
+          d = json.load(open(p)); d.update(width=768, height=768, fairies=1)
+          json.dump(d, open("social/out/character/portrait.json", "w"))
+          PY
+          node social/hop/render.mjs --data social/out/character/portrait.json \
+            --portrait 0,90,180 --out social/out/character/check
+          cp social/characters/character.json social/out/character/
+      - name: Attach the results to this run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: character
+          path: social/out/character/
+          if-no-files-found: ignore
+      - name: Commit the character
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          cp social/out/character/check_yaw0.png social/characters/character_front.png
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add social/characters/character.glb social/characters/character.json \
+            social/characters/character_front.png
+          git commit -m "Make 3D character from ${{ github.event.inputs.image }}"
+          git pull --rebase
+          git push

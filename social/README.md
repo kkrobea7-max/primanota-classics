@@ -31,3 +31,31 @@ publishes the files as a GitHub Release, then logs the post in
 Licence: the performance data is CC BY-SA 3.0 DE (Bernd Krueger,
 piano-midi.de). Every video carries the credit on screen and in its caption,
 and is shared under the same licence.
+
+# Social: daily 3D "hop" short
+
+`make_hop_short.py` renders a 20-25 s note-synced 3D short: small original
+characters hop across a 3D keyboard, and a key lights up only when one lands
+on it, exactly on that note (one continuous shot, no cuts). The melody
+decides how many characters appear (1 for slow pieces, up to 4 for fast
+ones); pieces too fast for four characters are skipped by `--auto`.
+
+The scene is Three.js drawn by headless Chromium with software WebGL
+(`social/hop/`), so it needs no GPU: about 2 minutes per video on a laptop,
+a few minutes on a free GitHub runner.
+
+```
+npm ci --prefix social/hop && (cd social/hop && npx playwright install chromium)
+python3 social/make_hop_short.py --piece beethoven_fur_elise
+python3 social/make_hop_short.py --piece beethoven_fur_elise --preview  # 3 stills
+```
+
+Checks (exit 1 on fail): the same format and loudness checks as the quiz,
+every melody note has a character, the sound lines up with the note list
+(within one frame), and the first lit frame of the first and closing notes is
+the frame the note starts on.
+
+The character is `social/characters/character.glb` if present, otherwise the
+built-in fairy. To make your own 3D character from a picture for free, see
+`social/characters/README.md`. `.github/workflows/hop-short.yml` runs this
+every day at 07:00 UTC and publishes a GitHub Release, like the quiz.

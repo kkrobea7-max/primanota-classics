@@ -9,3 +9,4 @@ web/node_modules/
 web/dist/
 social/out/
 social/__pycache__/
+social/hop/node_modules/

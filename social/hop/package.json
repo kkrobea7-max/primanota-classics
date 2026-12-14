@@ -1,0 +1,10 @@
+{
+  "name": "piano-hop-short",
+  "private": true,
+  "type": "module",
+  "description": "Renders the note-synced 3D piano hop short with Three.js in headless Chromium (CPU only).",
+  "dependencies": {
+    "playwright": "1.63.0",
+    "three": "0.187.0"
+  }
+}
