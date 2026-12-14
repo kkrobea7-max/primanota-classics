@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import make_hop_short as m  # noqa: E402
-from make_quiz_short import PLAYBACK, read_notes  # noqa: E402
+from pianoreel.core import PLAYBACK  # noqa: E402
 
 
 def test_key_x_matches_scene_js():
@@ -19,8 +19,7 @@ def test_key_x_matches_scene_js():
 
 
 def test_every_landing_is_reachable():
-    notes, _ = read_notes(PLAYBACK / "beethoven_fur_elise.mid", 0.0,
-                          trim_lead=True)
+    notes, _ = m.read_notes(PLAYBACK / "beethoven_fur_elise.mid")
     plan = m.plan_notes(notes)
     assert 1 <= plan["characters"] <= m.MAX_CHARACTERS
     assert plan["dropped"] == 0
@@ -35,7 +34,7 @@ def test_every_landing_is_reachable():
 
 def test_excerpt_length_in_range():
     for pid in ("beethoven_fur_elise", "chopin_etude_op10_no12"):
-        notes, _ = read_notes(PLAYBACK / f"{pid}.mid", 0.0, trim_lead=True)
+        notes, _ = m.read_notes(PLAYBACK / f"{pid}.mid")
         end = m.plan_notes(notes)["final_t"]
         total = m.LEAD + end + m.RING + 0.5
         assert 16 <= total <= 30, (pid, total)

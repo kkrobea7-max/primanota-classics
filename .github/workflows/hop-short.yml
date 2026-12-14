@@ -13,7 +13,7 @@ name: Hop short (3D)
 
 on:
   schedule:
-    - cron: "0 7 * * *" # 07:00 UTC every day (the quiz short runs at 05:00)
+    - cron: "0 7 * * *" # 07:00 UTC every day (the 2D formats run at 05:00 and 17:00)
   workflow_dispatch:
     inputs:
       piece:
@@ -81,12 +81,12 @@ jobs:
           gh release create "$TAG" final.mp4 cover.jpg caption.txt \
             rights.json report.txt contact.jpg --title "$TAG" \
             --notes-file caption.txt
-      - name: Record the post in social/posts.csv
+      - name: Record the post in social/hop_posts.csv
         if: github.event_name != 'pull_request' && github.event.inputs.piece == ''
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add social/posts.csv
+          git add social/hop_posts.csv
           git commit -m "Log hop short $(date -u +%F)"
           git pull --rebase
           git push

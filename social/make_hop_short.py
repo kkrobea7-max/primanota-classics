@@ -43,14 +43,20 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from make_quiz_short import (  # noqa: E402
-    F_COMPOSER, F_SMALL, F_TITLE, GOLD, PLAYBACK, POSTS_CSV, ROOT, WHITE,
-    centred, load_pieces, normalise_loudness, piece_title, read_notes,
-    run, synth,
+from pianoreel.core import (  # noqa: E402
+    CREDIT, PLAYBACK, ROOT, Clip, font, load_data, mix, read_midi, run,
+    short_title, synth, wrap,
 )
 
 HOP_DIR = ROOT / "social/hop"
 DEFAULT_CHARACTER = ROOT / "social/characters/character.glb"
+# Its own log: social/posts.csv drives the rotation of the four 2D formats,
+# and a "hop" row there would reset that rotation.
+POSTS_CSV = ROOT / "social/hop_posts.csv"
+GOLD, WHITE = (244, 205, 120), (245, 243, 238)
+F_COMPOSER = font("Inter-500.ttf", 46)
+F_TITLE = font("PlayfairDisplay-700.ttf", 70)
+F_SMALL = font("Inter-500.ttf", 26)
 W, H, FPS = 1080, 1920, 30
 LEAD = 0.8                  # characters fly in before the first note
 EXCERPT = (16.0, 24.0)      # excerpt length range, cut on a breath
@@ -63,6 +69,26 @@ MAX_CHARACTERS = 4
 
 
 # ── notes ───────────────────────────────────────────────────────────────────
+
+def read_notes(path: Path) -> tuple[list[dict], float]:
+    """Notes as [{t, dur, pitch, vel}] from the first note, and the time of
+    that first note in the file."""
+    ns = read_midi(path)
+    lead = ns[0].t if ns else 0.0
+    return [{"t": n.t - lead, "dur": n.dur, "pitch": n.pitch, "vel": n.vel}
+            for n in ns], lead
+
+
+def centred(d: ImageDraw.ImageDraw, y: float, text: str, f, fill,
+            max_w: int = W - 2 * 150) -> float:
+    """Draw wrapped, centred text; returns the y below it."""
+    lh = f.size * 1.18
+    lines = wrap(d, text, f, max_w)
+    for i, line in enumerate(lines):
+        tw = d.textlength(line, font=f)
+        d.text(((W - tw) / 2, y + i * lh), line, font=f, fill=fill)
+    return y + len(lines) * lh
+
 
 BLACK_PC = {1, 3, 6, 8, 10}
 
@@ -167,23 +193,11 @@ def plan_notes(notes: list[dict]) -> dict:
 
 def build_audio(pid: str, lead: float, end: float, duration: float,
                 work: Path) -> Path:
-    full = work / "full.wav"
-    synth(PLAYBACK / f"{pid}.mid", full)
-    mix = work / "mix.wav"
+    full = synth(PLAYBACK / f"{pid}.mid", work / "full.wav")
     stop = end + RING + 0.4  # let the closing notes ring, then cut
-    # The lead-in silence is concatenated rather than added with adelay:
-    # in this chain (adelay, then apad + atrim) ffmpeg 6.1 lost the delay.
-    fc = (f"anullsrc=r=44100:cl=stereo:d={LEAD}[s];"
-          f"[0:a]atrim=start={lead:.4f}:end={lead + stop:.4f},"
-          f"asetpts=PTS-STARTPTS,afade=t=out:st={stop - 0.6:.3f}:d=0.6[x];"
-          f"[s][x]concat=n=2:v=0:a=1,apad,atrim=0:{duration:.3f},"
-          f"afade=t=out:st={duration - FADE:.3f}:d={FADE}[m]")
-    run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(full),
-         "-filter_complex", fc, "-map", "[m]", "-ar", "44100", "-ac", "2",
-         str(mix)])
-    out = work / "final.wav"
-    normalise_loudness(mix, out)
-    return out
+    # Placed sample-exactly by pianoreel's numpy mixer, then -14 LUFS.
+    return mix([Clip(full, at=LEAD, src_start=lead, length=stop,
+                     fade_out=0.6)], duration, work, fade=FADE)
 
 
 def overlay(title: str, composer: str, path: Path) -> None:
@@ -199,7 +213,7 @@ def overlay(title: str, composer: str, path: Path) -> None:
     y = centred(d, 190, composer, F_COMPOSER, GOLD + (255,))
     y = centred(d, y + 12, title, F_TITLE, WHITE + (255,))
     # Credit under the title: the keys below are too bright to read it on.
-    credit = "MIDI: Bernd Krueger, piano-midi.de (CC BY-SA 3.0 DE)"
+    credit = CREDIT
     tw = d.textlength(credit, font=F_SMALL)
     d.text(((W - tw) / 2, y + 16), credit, font=F_SMALL,
            fill=(200, 196, 220, 230))
@@ -297,7 +311,7 @@ def qa(out: Path, duration: float, events: list[tuple[str, float]],
 # ── main ────────────────────────────────────────────────────────────────────
 
 def caption(piece: dict) -> str:
-    title, composer = piece_title(piece)
+    title, composer = piece["title"]["en"], piece["composer"]["en"]
     surname = re.sub(r"[^a-z]", "", composer.split()[-1].lower().encode(
         "ascii", "ignore").decode()) or "classical"
     return (
@@ -329,7 +343,7 @@ def next_piece(pieces: list[dict]) -> dict:
 
 
 def hoppable(pid: str) -> bool:
-    notes, _ = read_notes(PLAYBACK / f"{pid}.mid", 0.0, trim_lead=True)
+    notes, _ = read_notes(PLAYBACK / f"{pid}.mid")
     plan = plan_notes(notes)
     return plan["dropped"] <= 0.1 * plan["melody_notes"]
 
@@ -358,7 +372,7 @@ def main() -> int:
     if not (HOP_DIR / "node_modules/three").exists():
         sys.exit("run: npm ci --prefix social/hop && "
                  "npx --prefix social/hop playwright install chromium")
-    data = load_pieces()
+    data = load_data()
     pieces = data["pieces"]
     if args.piece:
         piece = next((p for p in pieces if p["id"] == args.piece), None)
@@ -369,9 +383,9 @@ def main() -> int:
     else:
         sys.exit("give --piece <id> or --auto")
     pid = piece["id"]
-    title, composer = piece_title(piece)
+    title, composer = short_title(piece), piece["composer"]["en"]
 
-    notes, lead = read_notes(PLAYBACK / f"{pid}.mid", 0.0, trim_lead=True)
+    notes, lead = read_notes(PLAYBACK / f"{pid}.mid")
     plan = plan_notes(notes)
     end = plan["final_t"]
     duration = math.ceil((LEAD + end + RING + 0.5) * FPS) / FPS

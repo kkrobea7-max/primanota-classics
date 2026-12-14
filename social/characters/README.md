@@ -22,8 +22,8 @@ get the video flagged.
 **Recommendation:** use TripoSR for the automated route (it is the only one
 that runs on a free runner). For a "hero" character with crisper detail, make
 it once in the free TRELLIS.2 demo, download the `.glb` and commit it here as
-`character.glb`. Hunyuan3D-2 is good too, but check its licence covers where
-you live before using it.
+`character.glb`. Don't use Hunyuan3D-2 from the UK: its licence excludes the
+UK, EU and South Korea.
 
 ## Route 1: free GitHub runner (TripoSR, automatic)
 
@@ -37,11 +37,10 @@ you live before using it.
    download also has side and back views and three preview frames of a short.
 4. If the front view shows the character's back, run it again with yaw 180.
 
-## Route 2: free web demo (TRELLIS.2 or Hunyuan3D-2, by hand)
+## Route 2: free web demo (TRELLIS.2, by hand)
 
-1. Open the free demo (huggingface.co/spaces/microsoft/TRELLIS.2, or
-   huggingface.co/spaces/tencent/Hunyuan3D-2), upload your picture, generate,
-   and download the GLB.
+1. Open the free TRELLIS.2 demo (huggingface.co/spaces/microsoft/TRELLIS.2),
+   upload your picture, generate, and download the GLB.
 2. Keep it under about 10 MB (lower the texture size or "decimation target"
    in the demo if needed); four copies are drawn every frame on a CPU.
 3. Commit it as `social/characters/character.glb` and check it:
