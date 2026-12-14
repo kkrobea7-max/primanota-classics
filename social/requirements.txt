@@ -1,0 +1,7 @@
+mido>=1.3
+numpy>=1.26
+Pillow>=10.0
+fonttools>=4.40
+music21>=9.1
+pianoplayer>=0.9
+pytest>=8
